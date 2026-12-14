@@ -62,14 +62,11 @@ export default async function FinancialOverviewPage() {
           <div className="flex flex-col items-center gap-4 py-16 text-center px-4">
             <CreditCard size={32} className="text-muted-foreground" />
             <div className="max-w-md">
-              <p className="font-semibold">You don&apos;t have active credit terms yet.</p>
+              <p className="font-semibold">No active credit terms on file.</p>
               <p className="mt-2 text-sm text-muted-foreground">
-                Apply for credit terms to unlock invoices, statements, and payment tools here.
+                Credit terms are configured by the RealTruck finance team. Contact your account manager to get set up.
               </p>
             </div>
-            <Button render={<Link href="/dealer/credit" />} nativeButton={false}>
-              Apply for Terms
-            </Button>
           </div>
         </div>
       </div>

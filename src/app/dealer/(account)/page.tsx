@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { AlertTriangle, CreditCard, Info, Receipt } from 'lucide-react'
+import { AlertTriangle, Info, Receipt } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
 import { hasFinancialPermission } from '@/lib/financial-permissions'
@@ -17,8 +17,6 @@ import { OrderProgressStepper } from '@/components/shared/OrderProgressStepper'
 import {
   formatCurrency,
   formatDate,
-  CREDIT_APPLICATION_STATUS_LABEL,
-  CREDIT_APPLICATION_STATUS_VARIANT,
   INVOICE_STATUS_LABEL,
   INVOICE_STATUS_VARIANT,
   QUOTE_STATUS_LABEL,
@@ -55,9 +53,7 @@ export default async function DealerDashboardPage() {
     creditEligible &&
     Boolean(companyId) &&
     role !== undefined &&
-    (hasFinancialPermission(role, 'view_credit_summary') ||
-      hasFinancialPermission(role, 'submit_credit_application') ||
-      hasFinancialPermission(role, 'view_credit_status'))
+    hasFinancialPermission(role, 'view_credit_summary')
   const showInvoicesCard = creditEligible && Boolean(companyId) && role !== undefined && hasFinancialPermission(role, 'view_invoices')
 
   const [{ data: kpi }, { data: recentOrders }, { data: creditAccount }, { data: invoiceRows }, { data: recentQuotes }] =
@@ -93,18 +89,6 @@ export default async function DealerDashboardPage() {
     ])
   const metrics = kpi?.[0]
 
-  let latestApplication: { status: keyof typeof CREDIT_APPLICATION_STATUS_LABEL; reference_number: string } | null = null
-  if (showCreditCard && !creditAccount) {
-    const { data } = await supabase
-      .from('credit_applications')
-      .select('status, reference_number')
-      .eq('company_id', companyId!)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-    latestApplication = data
-  }
-
   const invoices = invoiceRows ?? []
   const totalDue = invoices.reduce((sum, inv) => sum + inv.remaining_balance, 0)
   const pastDueCount = invoices.filter((inv) => inv.status === 'past_due').length
@@ -124,7 +108,7 @@ export default async function DealerDashboardPage() {
 
       {(showCreditCard || showInvoicesCard) && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {showCreditCard && <CreditStatusCard account={creditAccount} application={latestApplication} />}
+          {showCreditCard && <CreditStatusCard account={creditAccount} />}
           {showInvoicesCard && <InvoicesDueCard invoices={invoices} totalDue={totalDue} pastDueCount={pastDueCount} />}
         </div>
       )}
@@ -211,10 +195,8 @@ export default async function DealerDashboardPage() {
 
 function CreditStatusCard({
   account,
-  application,
 }: {
   account: { available_credit: number | null; credit_limit: number; past_due_balance: number; credit_hold_status: string } | null
-  application: { status: keyof typeof CREDIT_APPLICATION_STATUS_LABEL; reference_number: string } | null
 }) {
   if (account) {
     const availableCredit = account.available_credit ?? 0
@@ -261,25 +243,7 @@ function CreditStatusCard({
     <div className={PANEL}>
       <div className="flex flex-col gap-3 p-6">
         <div className="text-xs font-semibold uppercase text-muted-foreground">Credit Terms</div>
-        {application ? (
-          <>
-            <div className="flex items-center gap-2">
-              <Badge variant={CREDIT_APPLICATION_STATUS_VARIANT[application.status]}>{CREDIT_APPLICATION_STATUS_LABEL[application.status]}</Badge>
-            </div>
-            <p className="text-sm text-muted-foreground">Reference {application.reference_number}</p>
-            <Link href="/dealer/credit" className="text-sm text-primary hover:underline">
-              View Application
-            </Link>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground">Not set up for credit terms yet. Apply to order on Net terms instead of by card.</p>
-            <Button size="sm" render={<Link href="/dealer/credit" />} nativeButton={false} className="w-fit">
-              <CreditCard size={16} />
-              Apply for Terms
-            </Button>
-          </>
-        )}
+        <p className="text-sm text-muted-foreground">No active credit terms on file. Contact your RealTruck account manager to get set up.</p>
       </div>
     </div>
   )

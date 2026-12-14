@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { Home, MessageSquareQuote, Package, Wrench, DollarSign, ShieldCheck, Building2, MapPin, Users, Layers, CreditCard, Wallet, Receipt, Landmark, ShoppingBag } from 'lucide-react'
+import { Home, MessageSquareQuote, Package, Wrench, DollarSign, ShieldCheck, Building2, MapPin, Users, Layers, Wallet, Receipt, Landmark, ShoppingBag } from 'lucide-react'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { PortalSidebar, type PortalNavItem } from '@/components/portal/PortalSidebar'
@@ -15,21 +15,15 @@ export default async function DealerAccountLayout({ children }: { children: Reac
   const role = user.profile.role
   const iconProps = { size: 20, strokeWidth: 2 }
 
-  // Once a dealer is actually set up on credit terms, the application
-  // itself is no longer an action they need — Financial Overview (or
-  // Invoices, for location_admin) supersedes it. "Set up" means an active
-  // or on-hold credit account exists, same condition Part A's checkout
-  // uses to decide whether to offer Pay on Terms at all.
-  let hasCreditTerms = false
   let isAreDealer = false
   let creditEligible = false
   if (role !== 'realtruck_admin' && user.profile.company_id) {
     const supabase = await createClient()
-    const [{ data: account }, { data: company }] = await Promise.all([
-      supabase.from('credit_accounts').select('id').eq('company_id', user.profile.company_id).in('status', ['active', 'on_hold']).maybeSingle(),
-      supabase.from('companies').select('is_are_dealer, credit_eligible').eq('id', user.profile.company_id).maybeSingle(),
-    ])
-    hasCreditTerms = Boolean(account)
+    const { data: company } = await supabase
+      .from('companies')
+      .select('is_are_dealer, credit_eligible')
+      .eq('id', user.profile.company_id)
+      .maybeSingle()
     isAreDealer = Boolean(company?.is_are_dealer)
     // credit_eligible flags whether this dealer transacts through the portal
     // (Order History, Credit & Invoices). Non-ARE dealers are always transactional.
@@ -37,38 +31,18 @@ export default async function DealerAccountLayout({ children }: { children: Reac
     else creditEligible = Boolean(company?.credit_eligible)
   }
 
-  // Single nav entry covering both "apply for terms" and "manage active
-  // terms" — collapses what used to be two separate items (Credit
-  // Application + Financial Overview/Invoices) that could both appear at
-  // once and both point at the same "apply for terms" CTA for a company
-  // with no credit account yet. Destination/label depend on financial
-  // permission + hasCreditTerms; the destination pages themselves already
-  // handle every state correctly (CreditApplicationStatusView covers every
-  // application status, Financial Overview shows the apply-CTA empty
-  // state) — this only fixes which single item points at them.
+  // Credit applications are not done through the portal — terms are
+  // configured in NetSuite by the finance team. Nav always points to the
+  // Financial Overview; location_admin (invoices-only permission) goes
+  // directly to Invoices.
   const canSeeCreditSummary = hasFinancialPermission(role, 'view_credit_summary')
-  const canApplyOrSeeStatus = hasFinancialPermission(role, 'submit_credit_application') || hasFinancialPermission(role, 'view_credit_status')
   const canSeeInvoicesOnly = hasFinancialPermission(role, 'view_invoices')
 
   const creditInvoicesNavItem: PortalNavItem | null = canSeeCreditSummary
-    ? {
-        href: hasCreditTerms ? '/dealer/financial' : '/dealer/credit',
-        label: 'Credit & Invoices',
-        description: hasCreditTerms ? 'Credit, invoices & statements' : 'Apply for payment terms',
-        icon: <Wallet {...iconProps} />,
-      }
-    : canApplyOrSeeStatus
-      ? { href: '/dealer/credit', label: 'Credit & Invoices', description: 'Apply for payment terms', icon: <CreditCard {...iconProps} /> }
-      : canSeeInvoicesOnly
-        // Not gated on hasCreditTerms: that check queries credit_accounts
-        // under the user's own session, and credit_accounts_select RLS
-        // only allows dealer_admin/realtruck_admin to read it at all — for
-        // location_admin the query silently returns no rows regardless of
-        // the real account status, so hasCreditTerms is unreliable here.
-        // location_admin always gets the Invoices destination when they
-        // have the permission, same as before this nav consolidation.
-        ? { href: '/dealer/financial/invoices', label: 'Credit & Invoices', description: 'Invoices for your location', icon: <Receipt {...iconProps} /> }
-        : null
+    ? { href: '/dealer/financial', label: 'Credit & Invoices', description: 'Credit, invoices & statements', icon: <Wallet {...iconProps} /> }
+    : canSeeInvoicesOnly
+      ? { href: '/dealer/financial/invoices', label: 'Credit & Invoices', description: 'Invoices for your location', icon: <Receipt {...iconProps} /> }
+      : null
 
   const items: PortalNavItem[] = [
     { href: '/dealer', label: 'Dashboard', description: 'Overview & insights', icon: <Home {...iconProps} />, exact: true },
