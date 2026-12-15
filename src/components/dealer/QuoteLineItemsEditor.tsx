@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import { actionSaveQuoteLineItems } from '@/lib/actions/quotes'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatCurrency } from '@/lib/status-labels'
-import { ACC_CONFIG_METHODS } from '@/lib/quote-config'
 import type { Tables } from '@/lib/database.types'
 
 type LineItem = Tables<'quote_line_items'>
@@ -132,39 +132,63 @@ export function QuoteLineItemsEditor({
     taxRate ? (Number(taxRate) * 100).toFixed(2) : '0.00',
   )
 
+  // Persist edits (prices, discounts, added/removed rows, tax) so they survive a send or reload.
+  // Skips the initial render; debounced so typing doesn't save on every keystroke.
+  const skipFirstSave = useRef(true)
+  useEffect(() => {
+    if (skipFirstSave.current) {
+      skipFirstSave.current = false
+      return
+    }
+    const timer = setTimeout(() => {
+      void actionSaveQuoteLineItems(
+        quoteId,
+        items.map((i) => ({
+          id: i.id,
+          description: i.description,
+          sku: i.sku ?? null,
+          price: Number(i.price),
+          msrp: Number(i.msrp),
+          quantity: i.quantity,
+          is_required: i.is_required,
+          type: i.type,
+        })),
+        parseFloat(localTax) || 0,
+      )
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [items, localTax, quoteId])
+
   const isARE = configMethod === 'are-consumer'
-  const isAluminum = ACC_CONFIG_METHODS.has(configMethod ?? '')
-  // MAP column shown for ARE + fiberglass; not for aluminum
-  const showMapColumn = !isAluminum
+  const showMapColumn = true
 
   const { groups, extras } = groupItems(items)
   const firstBaseId = groups[0]?.base.id ?? null
 
   // Editability rules
-  // Base: editable for aluminum/manually-added only (ARE base is locked)
+  // Base: editable for manually-added items only (configurator-generated base is locked)
   function baseDescEditable(item: LineItem): boolean {
-    return isAluminum || isManuallyAdded(item)
+    return isManuallyAdded(item)
   }
   function basePriceEditable(item: LineItem): boolean {
-    return isAluminum || isManuallyAdded(item)
+    return isManuallyAdded(item)
   }
   function baseRemovable(item: LineItem): boolean {
-    // ARE first base is locked; aluminum/manually-added always removable
     if (isARE && item.id === firstBaseId) return false
     return true
   }
 
-  // Options: desc editable for ARE, aluminum, and manually-added; price only for aluminum/manual
+  // Options: desc editable for ARE and manually-added; price only for manually-added
   function optionDescEditable(item: LineItem): boolean {
-    return isARE || isAluminum || isManuallyAdded(item)
+    return isARE || isManuallyAdded(item)
   }
   function optionPriceEditable(item: LineItem): boolean {
-    return isAluminum || isManuallyAdded(item)
+    return isManuallyAdded(item)
   }
 
-  // Price (customer-facing) column is shown for non-aluminum items; editable for non-manually-added
+  // MAP (customer-facing price) column shown for all non-manually-added items
   function itemHasMap(item: LineItem): boolean {
-    return showMapColumn && !isManuallyAdded(item)
+    return !isManuallyAdded(item)
   }
 
   // Effective price for totals: MAP (msrp) when available, else dealer price
@@ -192,7 +216,7 @@ export function QuoteLineItemsEditor({
         description: newItemDesc.trim(),
         sku: null,
         price,
-        msrp: isAluminum ? 0 : price,
+        msrp: price,
         quantity: 1,
         is_required: false,
         type: 'base',
@@ -212,7 +236,7 @@ export function QuoteLineItemsEditor({
       description: newOptionDesc.trim(),
       sku: null,
       price,
-      msrp: isAluminum ? 0 : price,
+      msrp: price,
       quantity: 1,
       is_required: false,
       type: 'option',
@@ -281,7 +305,7 @@ export function QuoteLineItemsEditor({
     ? 'grid-cols-[minmax(0,1fr)_88px_88px_44px_88px_36px]'
     : 'grid-cols-[minmax(0,1fr)_88px_44px_88px_36px]'
 
-  // Customer-facing Price cell — editable for MAP items, dash for manually-added/aluminum
+  // Customer-facing Price cell — editable for configurator-generated items, dash for manually-added
   function PriceCell({ item, py }: { item: LineItem; py: string }) {
     if (!showMapColumn) return null
     if (!itemHasMap(item)) {
@@ -349,7 +373,7 @@ export function QuoteLineItemsEditor({
                     </span>
                   )}
                 </div>
-                <PriceCell item={group.base} py="py-3" />
+                {PriceCell({ item: group.base, py: 'py-3' })}
                 <div className="px-2 py-3 text-center text-sm">{group.base.quantity}</div>
                 <div className="px-3 py-3 text-right text-sm font-semibold">
                   {formatCurrency(baseTotal)}
@@ -400,7 +424,7 @@ export function QuoteLineItemsEditor({
                           </span>
                         )}
                       </div>
-                      <PriceCell item={opt} py="py-2" />
+                      {PriceCell({ item: opt, py: 'py-2' })}
                       <div className="px-2 py-2 text-center text-sm text-muted-foreground">
                         {opt.quantity}
                       </div>

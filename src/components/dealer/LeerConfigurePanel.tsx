@@ -100,7 +100,6 @@ export function LeerConfigurePanel({
   configurationSnapshot: Snapshot | null
   hasLineItems: boolean
 }) {
-  const isAluminum = configurationMethod === 'leer-aluminum'
   const isConfigured = Boolean(configurationSnapshot?.kit)
   const selectionCount = Object.keys(configurationSnapshot?.selections ?? {}).length
   const familyId = configurationSnapshot?.kit
@@ -110,27 +109,7 @@ export function LeerConfigurePanel({
   const defaultBrand: Brand = originalRequestedProduct ? guessBrand(originalRequestedProduct) : 'LEER'
   const [activeBrand, setActiveBrand] = useState<Brand>(defaultBrand)
 
-  // Aluminum: no configurator
-  if (isAluminum) {
-    return (
-      <div className={PANEL}>
-        <div className={PANEL_HEADER}>
-          <div className="flex items-center gap-2.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#FFC60B]">LEER</span>
-            <h2 className="font-semibold text-white">
-              {originalRequestedProduct ?? 'LEER Aluminum Tonneau Cap'}
-            </h2>
-            <span className="ml-1 rounded bg-white/10 px-2 py-0.5 text-xs text-white/70">Aluminum</span>
-          </div>
-        </div>
-        <div className="px-4 py-3 text-sm text-muted-foreground">
-          Aluminum tonneau caps are priced manually. Use the line items editor below to add the cap and any accessories.
-        </div>
-      </div>
-    )
-  }
-
-  // Fiberglass — already configured
+  // Already configured
   if (isConfigured) {
     return (
       <div className={PANEL}>
@@ -167,7 +146,7 @@ export function LeerConfigurePanel({
     )
   }
 
-  // Unconfigured fiberglass — show picker
+  // Unconfigured — show picker
   const requestedKitFamily = originalRequestedProduct ? toKitFamily(originalRequestedProduct) : null
   const caps = BRAND_CAPS[activeBrand]
 
@@ -176,12 +155,12 @@ export function LeerConfigurePanel({
       <div className={PANEL_HEADER}>
         <div className="flex items-center gap-2.5">
           <span className="text-xs font-bold uppercase tracking-wider text-[#FFC60B]">LEER</span>
-          <h2 className="font-semibold text-white">Fiberglass Cap — Select &amp; Configure</h2>
+          <h2 className="font-semibold text-white">Cap — Select &amp; Configure</h2>
         </div>
       </div>
 
       <div className="flex flex-col gap-4 p-4">
-        {/* Customer-requested cap — featured */}
+        {/* Customer-requested cap — configurable */}
         {originalRequestedProduct && requestedKitFamily && (
           <div className="rounded border border-[#FFC60B]/40 bg-[#FFC60B]/5 p-4">
             <div className="flex items-start justify-between gap-4">
@@ -198,6 +177,20 @@ export function LeerConfigurePanel({
               >
                 Configure →
               </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Customer-requested cap — not yet configurable online */}
+        {originalRequestedProduct && !requestedKitFamily && (
+          <div className="rounded border border-[#d5d5d5] bg-[#f8f8f8] p-4">
+            <div className="flex items-start gap-2.5">
+              <Star size={14} className="mt-0.5 shrink-0 text-[#FFC60B]" fill="currentColor" />
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#FFC60B]">Customer Requested</p>
+                <p className="mt-0.5 text-sm font-semibold">{originalRequestedProduct}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Online configuration not available for this model. Add pricing in the line items editor below.</p>
+              </div>
             </div>
           </div>
         )}

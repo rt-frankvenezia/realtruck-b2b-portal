@@ -8,14 +8,13 @@ import { QuoteActivityTimeline } from '@/components/dealer/QuoteActivityTimeline
 import { QuoteLineItemsEditor } from '@/components/dealer/QuoteLineItemsEditor'
 import { AdminQuoteReassignDialog } from '@/components/admin/AdminQuoteReassignDialog'
 import { LeerConfigurePanel } from '@/components/dealer/LeerConfigurePanel'
-import { ExternalOrderPanel } from '@/components/dealer/ExternalOrderPanel'
 import { SendQuotePanel } from '@/components/dealer/SendQuotePanel'
 import { QuoteDetailClient } from '@/components/dealer/QuoteDetailClient'
 import {
   QUOTE_STATUS_LABEL, QUOTE_STATUS_VARIANT,
   PARTS_STATUS_LABEL, PARTS_STATUS_VARIANT,
 } from '@/lib/status-labels'
-import { QUOTE_SOURCE_LABEL, QUOTE_BRAND_LABEL, ACC_CONFIG_METHODS } from '@/lib/quote-config'
+import { QUOTE_SOURCE_LABEL, QUOTE_BRAND_LABEL } from '@/lib/quote-config'
 
 const PANEL = 'overflow-hidden rounded border border-[#d5d5d5] bg-white'
 const PANEL_HEADER = 'bg-[#1E1E1E] px-4 py-3'
@@ -67,7 +66,6 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
   const q = quote as any
   const displayNum = quoteDisplayNum(quote.id)
   const configMethod = q.configuration_method ?? null
-  const isACC = ACC_CONFIG_METHODS.has(configMethod)
   const hasLineItems = (lineItems ?? []).length > 0
 
   const status: string = q.status ?? 'new'
@@ -96,16 +94,6 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
           currentLocationName={location ? `${location.code} ${location.city}` : 'Unknown'}
           locations={reassignLocations}
         />
-      )}
-      {isACC && status === 'quote_sent' && (
-        <a
-          href="https://acc.leergroup.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1.5 rounded border border-input bg-background px-3 py-1.5 text-sm font-semibold hover:bg-muted"
-        >
-          ACC Order Portal
-        </a>
       )}
     </>
   )
@@ -204,16 +192,6 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
         taxRate={quote.tax_rate}
         configMethod={configMethod}
       />
-
-      {/* Aluminum → ACC external order number recording */}
-      {isACC && (
-        <ExternalOrderPanel
-          quoteId={quote.id}
-          brand={q.brand ?? 'LEER'}
-          initialOrderNumber={q.external_order_number ?? null}
-          orderedAt={q.ordered_externally_at ?? null}
-        />
-      )}
 
       {/* Message to customer — shown while working or quote sent */}
       {(status === 'working' || status === 'quote_sent') && (

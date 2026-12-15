@@ -42,19 +42,6 @@ export const QUOTE_CONFIG_METHOD_LABEL: Record<string, string> = {
   'snugtop-aluminum': 'Snugtop Aluminum',
 }
 
-// Config methods that route through the ACC external order portal
-export const ACC_CONFIG_METHODS = new Set([
-  'leer-aluminum',
-  'century-aluminum',
-  'snugtop-aluminum',
-])
-
-// Config methods that go through the portal wholesale order flow
-export const FIBERGLASS_CONFIG_METHODS = new Set([
-  'leer-fiberglass',
-  'century-fiberglass',
-  'snugtop-fiberglass',
-])
 
 export type QuoteBrand = typeof QUOTE_BRAND[keyof typeof QUOTE_BRAND]
 export type QuoteSource = typeof QUOTE_SOURCE[keyof typeof QUOTE_SOURCE]
