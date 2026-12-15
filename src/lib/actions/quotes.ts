@@ -1,7 +1,6 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-import { cookies } from 'next/headers'
+import { revalidatePath } from 'next/cache'import { cookies } from 'next/headers'
 import { FIXTURE_MAP } from '@/lib/mock/client'
 import { DEMO_USERS } from '@/lib/mock/session'
 
@@ -204,6 +203,78 @@ export async function actionAddQuoteDiscount(quoteId: string, description: strin
       is_required: false,
       type: 'discount',
       created_at: now,
+    })
+  }
+  revalidatePath(`/dealer/quotes/${quoteId}`)
+}
+
+// Persists the line items editor's state: replaces the quote's line items (ids preserved, so
+// manually added "tmp-" rows keep their editability after a reload) and stores the tax rate.
+export async function actionSaveQuoteLineItems(
+  quoteId: string,
+  items: Array<{
+    id: string
+    description: string
+    sku: string | null
+    price: number
+    msrp: number
+    quantity: number
+    is_required: boolean
+    type: string
+  }>,
+  taxPercent: number,
+) {
+  const liArr = FIXTURE_MAP['quote_line_items']
+  if (liArr) {
+    type Row = { id: string; quote_id: string; created_at?: string }
+    const existing = new Map<string, Row>(
+      (liArr as Row[]).filter((li) => li.quote_id === quoteId).map((li) => [li.id, li]),
+    )
+    const base = Date.now()
+    const next = items.map((i, n) => ({
+      ...(existing.get(i.id) ?? {}),
+      id: i.id,
+      quote_id: quoteId,
+      description: i.description,
+      sku: i.sku ?? null,
+      price: Number(i.price) || 0,
+      msrp: Number(i.msrp) || 0,
+      quantity: Number(i.quantity) || 1,
+      is_required: !!i.is_required,
+      type: i.type,
+      created_at: existing.get(i.id)?.created_at ?? new Date(base + n).toISOString(),
+    }))
+    // Replace in place so existing FIXTURE_MAP references stay valid.
+    const firstIdx = liArr.findIndex((li: { quote_id: string }) => li.quote_id === quoteId)
+    for (let k = liArr.length - 1; k >= 0; k--) {
+      if (liArr[k].quote_id === quoteId) liArr.splice(k, 1)
+    }
+    liArr.splice(firstIdx === -1 ? liArr.length : Math.min(firstIdx, liArr.length), 0, ...next)
+  }
+  const qArr = FIXTURE_MAP['quotes']
+  if (qArr) {
+    const idx = qArr.findIndex((q: { id: string }) => q.id === quoteId)
+    if (idx !== -1) {
+      qArr[idx] = { ...qArr[idx], tax_rate: (Number(taxPercent) || 0) / 100, updated_at: new Date().toISOString() }
+    }
+  }
+  revalidatePath(`/dealer/quotes/${quoteId}`)
+  revalidatePath('/dealer/quotes')
+}
+
+export async function actionAddQuoteNote(quoteId: string, message: string, isInternal: boolean) {
+  const user = await currentUser()
+  const actArr = FIXTURE_MAP['quote_activity']
+  if (actArr && message.trim()) {
+    actArr.unshift({
+      id: randomId(),
+      quote_id: quoteId,
+      type: 'note',
+      message,
+      is_internal: isInternal,
+      actor_id: user.id,
+      created_at: new Date().toISOString(),
+      users: { name: user.name },
     })
   }
   revalidatePath(`/dealer/quotes/${quoteId}`)
