@@ -536,6 +536,7 @@ export const LOCATIONS = [
     postal_code: '80216',
     country: 'US',
     status: 'active',
+    double_warranty_enabled: true,
     phone_number: '303-555-0101',
     primary_contact_email: 'denver@bigskytruck.example',
     regional_sales_manager: 'Alicia Munn',
@@ -553,6 +554,7 @@ export const LOCATIONS = [
     postal_code: '80302',
     country: 'US',
     status: 'pending_approval',
+    double_warranty_enabled: true,
     phone_number: '303-555-0102',
     primary_contact_email: 'boulder@bigskytruck.example',
     regional_sales_manager: 'Alicia Munn',
@@ -570,6 +572,7 @@ export const LOCATIONS = [
     postal_code: '78702',
     country: 'US',
     status: 'active',
+    double_warranty_enabled: true,
     phone_number: '512-555-0201',
     primary_contact_email: 'austin@lonestarcap.example',
     regional_sales_manager: 'Devon Okafor',
@@ -588,6 +591,7 @@ export const LOCATIONS = [
     postal_code: '84101',
     country: 'US',
     status: 'active',
+    double_warranty_enabled: false,
     phone_number: '801-555-0401',
     primary_contact_email: 'slc@summitcap.example',
     regional_sales_manager: 'Alicia Munn',
@@ -605,6 +609,7 @@ export const LOCATIONS = [
     postal_code: '78205',
     country: 'US',
     status: 'suspended',
+    double_warranty_enabled: false,
     phone_number: '210-555-0202',
     primary_contact_email: 'sanantonio@lonestarcap.example',
     regional_sales_manager: 'Devon Okafor',
@@ -733,6 +738,40 @@ export const USERS = [
     created_at: '2026-04-01T00:00:00Z',
     updated_at: '2026-09-23T00:00:00Z',
   },
+  {
+    id: '33333333-3333-3333-3333-000000000010',
+    name: 'Morgan Ellis',
+    email: 'morgan.ellis@realtruck.example',
+    phone_number: '888-555-0010',
+    role: 'sales_manager',
+    status: 'active',
+    company_id: null,
+    internal_notes: null,
+    last_login_at: '2026-11-01T00:00:00Z',
+    created_at: '2026-04-01T00:00:00Z',
+    updated_at: '2026-11-01T00:00:00Z',
+  },
+  {
+    id: '33333333-3333-3333-3333-000000000011',
+    name: 'Riley Park',
+    email: 'riley.park@realtruck.example',
+    phone_number: '888-555-0011',
+    role: 'sales_director',
+    status: 'active',
+    company_id: null,
+    internal_notes: null,
+    last_login_at: '2026-11-01T00:00:00Z',
+    created_at: '2026-04-01T00:00:00Z',
+    updated_at: '2026-11-01T00:00:00Z',
+  },
+]
+
+export const SALES_MANAGER_ASSIGNMENTS = [
+  { user_id: '33333333-3333-3333-3333-000000000010', company_id: '11111111-1111-1111-1111-000000000001' },
+  { user_id: '33333333-3333-3333-3333-000000000010', company_id: '11111111-1111-1111-1111-000000000002' },
+  { user_id: '33333333-3333-3333-3333-000000000011', company_id: '11111111-1111-1111-1111-000000000001' },
+  { user_id: '33333333-3333-3333-3333-000000000011', company_id: '11111111-1111-1111-1111-000000000002' },
+  { user_id: '33333333-3333-3333-3333-000000000011', company_id: '11111111-1111-1111-1111-000000000004' },
 ]
 
 export const USER_LOCATIONS = [
@@ -2197,6 +2236,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'TruXedo', product_line: 'Sentry CT',
     lot_code: 'TXD-2024-88412', date_purchased: '2026-11-10', price_paid: 549.99,
     vehicle_year: 2024, vehicle_make: 'Ford', vehicle_model: 'F-150',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000002',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000002-0000-0000-0000-000000000001',
@@ -2211,6 +2252,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'BAK', product_line: 'BAKFlip MX4',
     lot_code: 'BAK-MX4-77231', date_purchased: '2026-10-28', price_paid: 1199.99,
     vehicle_year: 2023, vehicle_make: 'Chevrolet', vehicle_model: 'Silverado 1500',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000002',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000003-0000-0000-0000-000000000001',
@@ -2225,6 +2268,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'UnderCover', product_line: 'Elite LX',
     lot_code: '', date_purchased: '2026-10-20', price_paid: 879.00,
     vehicle_year: 2025, vehicle_make: 'Ram', vehicle_model: '1500',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000002',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000004-0000-0000-0000-000000000001',
@@ -2239,6 +2284,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'Extang', product_line: 'Solid Fold ALX',
     lot_code: 'EXT-ALX-55102', date_purchased: '2026-10-10', price_paid: 699.99,
     vehicle_year: 2022, vehicle_make: 'Toyota', vehicle_model: 'Tacoma',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000002',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000005-0000-0000-0000-000000000001',
@@ -2253,6 +2300,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'Retrax', product_line: 'RetraxPRO MX',
     lot_code: 'RTX-PMX-33891', date_purchased: '2026-09-22', price_paid: 1049.00,
     vehicle_year: 2024, vehicle_make: 'GMC', vehicle_model: 'Sierra 1500',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000002',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000006-0000-0000-0000-000000000001',
@@ -2267,6 +2316,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'Roll-N-Lock', product_line: 'M-Series',
     lot_code: '', date_purchased: '2026-09-10', price_paid: 1299.00,
     vehicle_year: 2023, vehicle_make: 'Ford', vehicle_model: 'F-150',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000002',
+    legacy_registration_id: null,
   },
   // Boulder Satellite (Big Sky)
   {
@@ -2282,6 +2333,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'BAK', product_line: 'BAKFlip F1',
     lot_code: 'BAK-F1-91045', date_purchased: '2026-11-15', price_paid: 1399.00,
     vehicle_year: 2024, vehicle_make: 'Chevrolet', vehicle_model: 'Colorado',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000002',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000008-0000-0000-0000-000000000001',
@@ -2296,6 +2349,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'UnderCover', product_line: 'Flex',
     lot_code: '', date_purchased: '2026-09-28', price_paid: 749.99,
     vehicle_year: 2022, vehicle_make: 'Nissan', vehicle_model: 'Frontier',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000002',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000009-0000-0000-0000-000000000001',
@@ -2310,6 +2365,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'TruXedo', product_line: 'Lo Pro',
     lot_code: 'TXD-LP-22087', date_purchased: '2026-09-05', price_paid: 399.99,
     vehicle_year: 2025, vehicle_make: 'Toyota', vehicle_model: 'Tundra',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000002',
+    legacy_registration_id: null,
   },
   // Austin Main (Lone Star)
   {
@@ -2325,6 +2382,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'Extang', product_line: 'Xceed',
     lot_code: 'EXT-XC-44320', date_purchased: '2026-11-12', price_paid: 599.99,
     vehicle_year: 2024, vehicle_make: 'Ram', vehicle_model: '1500',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000005',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000011-0000-0000-0000-000000000001',
@@ -2339,6 +2398,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'BAK', product_line: 'BAKFlip MX4',
     lot_code: 'BAK-MX4-66789', date_purchased: '2026-10-24', price_paid: 1199.99,
     vehicle_year: 2023, vehicle_make: 'Ford', vehicle_model: 'F-250 Super Duty',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000005',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000012-0000-0000-0000-000000000001',
@@ -2353,6 +2414,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'TruXedo', product_line: 'Pro X15',
     lot_code: '', date_purchased: '2026-10-15', price_paid: 629.00,
     vehicle_year: 2025, vehicle_make: 'GMC', vehicle_model: 'Sierra 1500',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000005',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000013-0000-0000-0000-000000000001',
@@ -2367,6 +2430,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'UnderCover', product_line: 'Ultra Flex',
     lot_code: 'UC-UF-11983', date_purchased: '2026-09-18', price_paid: 999.00,
     vehicle_year: 2024, vehicle_make: 'Chevrolet', vehicle_model: 'Silverado 1500',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000005',
+    legacy_registration_id: null,
   },
   // San Antonio Branch (Lone Star)
   {
@@ -2382,6 +2447,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'Retrax', product_line: 'RetraxONE MX',
     lot_code: 'RTX-OMX-77612', date_purchased: '2026-11-01', price_paid: 799.00,
     vehicle_year: 2023, vehicle_make: 'Ram', vehicle_model: '1500',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000005',
+    legacy_registration_id: null,
   },
   {
     id: 'dw000015-0000-0000-0000-000000000001',
@@ -2396,6 +2463,8 @@ export const WARRANTY_REGISTRATIONS = [
     product_brand: 'Tonno Pro', product_line: 'Flip HD',
     lot_code: '', date_purchased: '2026-10-07', price_paid: 329.99,
     vehicle_year: 2022, vehicle_make: 'Toyota', vehicle_model: 'Tacoma',
+    submitted_by_user_id: '33333333-3333-3333-3333-000000000005',
+    legacy_registration_id: null,
   },
 ]
 

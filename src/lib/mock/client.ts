@@ -34,6 +34,7 @@ import {
   AUDIT_LOG,
   CREDIT_APPLICATIONS,
   QUOTE_ACTIVITY,
+  SALES_MANAGER_ASSIGNMENTS,
 } from './fixtures'
 import { DEMO_USERS } from './session'
 
@@ -78,6 +79,7 @@ if (!_g.__rtFixtureMap) {
     audit_log: [...AUDIT_LOG],
     credit_applications: [...CREDIT_APPLICATIONS],
     quote_activity: [...QUOTE_ACTIVITY],
+    sales_manager_assignments: [...SALES_MANAGER_ASSIGNMENTS],
   }
 }
 export const FIXTURE_MAP: Record<string, any[]> = _g.__rtFixtureMap
@@ -407,7 +409,17 @@ export function createMockClient(userId?: string) {
           const isBigSky = demoUser.company_id === '11111111-1111-1111-1111-000000000001'
           if (isBigSky) {
             return {
-              data: { approved: true, available_credit: 65150, credit_limit: 75000 },
+              data: {
+                outcome: 'approved',
+                approved: true,
+                order_total: params?.p_order_total ?? 0,
+                available_credit: 65150,
+                credit_limit: 75000,
+                amount_over_limit: null,
+                hold_reason: null,
+                dealer_message: null,
+                review_request_allowed: false,
+              },
               error: null,
             }
           }

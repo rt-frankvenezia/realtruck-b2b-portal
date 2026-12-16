@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { AlertTriangle, Info, Receipt } from 'lucide-react'
+import { AlertTriangle, Info, Receipt, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth'
 import { hasFinancialPermission } from '@/lib/financial-permissions'
@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AnnouncementsPanel } from '@/components/dealer/AnnouncementsPanel'
 import { getAnnouncements } from '@/lib/announcements'
+import { FIXTURE_MAP } from '@/lib/mock/client'
+import { USER_LOCATIONS } from '@/lib/mock/fixtures'
 
 const PANEL = 'overflow-hidden rounded border border-[#d5d5d5] bg-white'
 const PANEL_HEADER = 'bg-[#1E1E1E] px-4 py-3'
@@ -97,6 +99,29 @@ export default async function DealerDashboardPage() {
     ? getAnnouncements(isAreDealer, creditEligible)
     : []
 
+  // Double warranty widget data
+  let warrantyLocationIds: Set<string> = new Set()
+  if (companyId) {
+    const allWarrantyLocs = (FIXTURE_MAP['locations'] ?? []).filter(
+      (l: any) => l.company_id === companyId && l.double_warranty_enabled === true,
+    )
+    if (role === 'location_admin') {
+      const allowed = new Set(
+        USER_LOCATIONS.filter((ul: any) => ul.user_id === user?.authId).map((ul: any) => ul.location_id),
+      )
+      warrantyLocationIds = new Set(allWarrantyLocs.filter((l: any) => allowed.has(l.id)).map((l: any) => l.id))
+    } else {
+      warrantyLocationIds = new Set(allWarrantyLocs.map((l: any) => l.id))
+    }
+  }
+  const showWarrantyWidget = warrantyLocationIds.size > 0
+  const allWarrantyRegs = showWarrantyWidget
+    ? (FIXTURE_MAP['warranty_registrations'] ?? [])
+        .filter((r: any) => warrantyLocationIds.has(r.location_id))
+        .sort((a: any, b: any) => new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime())
+    : []
+  const latestWarrantyDate = allWarrantyRegs[0]?.submitted_at ?? null
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -145,6 +170,46 @@ export default async function DealerDashboardPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {showWarrantyWidget && (
+        <div className={PANEL}>
+          <div className={`${PANEL_HEADER} flex items-center justify-between`}>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-white">
+              <ShieldCheck size={15} /> Double Warranty
+            </span>
+            <Link href="/dealer/warranties" className="text-xs text-white/60 hover:text-white">
+              Register a Product →
+            </Link>
+          </div>
+          <div className="p-4">
+            <div className="flex items-center gap-6 mb-4">
+              <div>
+                <p className="text-xs font-semibold uppercase text-muted-foreground">Registrations</p>
+                <p className="text-2xl font-bold">{allWarrantyRegs.length}</p>
+              </div>
+              {latestWarrantyDate && (
+                <div>
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">Last Registered</p>
+                  <p className="text-sm">{new Date(latestWarrantyDate).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
+                </div>
+              )}
+            </div>
+            {allWarrantyRegs.slice(0, 3).length > 0 && (
+              <div className="divide-y divide-[#f0f0f0] border-t border-[#f0f0f0]">
+                {allWarrantyRegs.slice(0, 3).map((r: any) => (
+                  <div key={r.id} className="flex items-center justify-between py-2.5">
+                    <div>
+                      <p className="text-sm font-medium">{r.customer_first_name} {r.customer_last_name}</p>
+                      <p className="text-xs text-muted-foreground">{r.product_brand} — {r.product_line}</p>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{new Date(r.submitted_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

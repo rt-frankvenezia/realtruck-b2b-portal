@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { createClient } from '@/lib/supabase/client'
+import { actionAddQuoteNote } from '@/lib/actions/quotes'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { Tables } from '@/lib/database.types'
@@ -24,14 +24,11 @@ export function QuoteActivityTimeline({
 
   function handleAddNote() {
     startTransition(async () => {
-      const supabase = createClient()
-      const { error } = await supabase.rpc('add_quote_note', {
-        p_quote_id: quoteId,
-        p_message: message,
-        p_is_internal: isInternal,
-      })
-      if (error) {
-        toast.error(error.message)
+      // Server action, so the note lands in the server's data and survives the refresh below.
+      try {
+        await actionAddQuoteNote(quoteId, message, isInternal)
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Could not add note')
         return
       }
       setMessage('')

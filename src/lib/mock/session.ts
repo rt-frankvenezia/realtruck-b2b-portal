@@ -85,5 +85,27 @@ export const DEMO_USERS: DemoUser[] = [
     company: 'Lone Star Cap & Bed',
     dealerType: 'Transactional Only',
   },
+  // ── RealTruck Sales Manager ───────────────────────────
+  {
+    id: '33333333-3333-3333-3333-000000000010',
+    name: 'Morgan Ellis',
+    email: 'morgan.ellis@realtruck.example',
+    role: 'sales_manager',
+    company_id: null,
+    avatarInitials: 'ME',
+    company: 'RealTruck',
+    dealerType: 'Sales Manager',
+  },
+  // ── RealTruck Sales Director ──────────────────────────
+  {
+    id: '33333333-3333-3333-3333-000000000011',
+    name: 'Riley Park',
+    email: 'riley.park@realtruck.example',
+    role: 'sales_director',
+    company_id: null,
+    avatarInitials: 'RP',
+    company: 'RealTruck',
+    dealerType: 'Sales Director',
+  },
 ]
 

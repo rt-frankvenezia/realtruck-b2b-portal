@@ -28,6 +28,7 @@ export async function actionSubmitDoubleWarrantyRegistration(
   locationId: string,
   companyId: string,
   data: WarrantyRegistrationInput,
+  submittedByUserId?: string,
 ): Promise<{ ok: boolean; submissionNumber?: number; error?: string }> {
   try {
     const arr = FIXTURE_MAP['warranty_registrations']
@@ -59,6 +60,8 @@ export async function actionSubmitDoubleWarrantyRegistration(
       vehicle_year: parseInt(data.vehicleYear) || 0,
       vehicle_make: data.vehicleMake,
       vehicle_model: data.vehicleModel,
+      submitted_by_user_id: submittedByUserId ?? null,
+      legacy_registration_id: null,
     })
 
     revalidatePath('/dealer/warranties')

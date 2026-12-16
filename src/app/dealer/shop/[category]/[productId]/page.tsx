@@ -166,7 +166,8 @@ export default async function ProductDetailPage({
       : null
     const vehicleYear = quoteVehicle?.vehicle_year ? String(quoteVehicle.vehicle_year) : undefined
     const quoteCustomerName = quoteVehicle?.customer_name ?? null
-    const quoteDisplayNumber = quoteId ? `Q-${parseInt(quoteId.split('-').pop() ?? '0', 10).toString().padStart(4, '0')}` : null
+    // Same display number as the quote page (quotes/[id]/page.tsx), so the banner matches the Quote ID.
+    const quoteDisplayNumber = quoteId ? `26-${71000 + (parseInt(quoteId.split('-').pop() ?? '0', 16) % 1000)}` : null
 
     const leerMapPrice = (product as any).map_price as number | null
     const leerStaticDealerPrice = (product as any).dealer_price as number | null

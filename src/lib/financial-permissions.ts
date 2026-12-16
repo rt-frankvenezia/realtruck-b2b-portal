@@ -67,6 +67,8 @@ const ROLE_FINANCIAL_PERMISSIONS: Record<UserRole, FinancialPermission[]> = {
     'request_credit_review',
   ],
   customer: [],
+  sales_manager: [],
+  sales_director: [],
 }
 
 export function getFinancialPermissions(role: UserRole): FinancialPermission[] {

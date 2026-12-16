@@ -36,6 +36,7 @@ import {
   AUDIT_LOG,
   CREDIT_APPLICATIONS,
   QUOTE_ACTIVITY,
+  SALES_MANAGER_ASSIGNMENTS,
 } from '@/lib/mock/fixtures'
 
 const SEEDS: Record<string, any[]> = {
@@ -74,6 +75,7 @@ const SEEDS: Record<string, any[]> = {
   audit_log: AUDIT_LOG,
   credit_applications: CREDIT_APPLICATIONS,
   quote_activity: QUOTE_ACTIVITY,
+  sales_manager_assignments: SALES_MANAGER_ASSIGNMENTS,
 }
 
 // Resets all fixture arrays in-place so existing FIXTURE_MAP references stay valid.

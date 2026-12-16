@@ -5,6 +5,8 @@ import { createClient } from '@/lib/supabase/server'
 import { PortalSidebar, type PortalNavItem } from '@/components/portal/PortalSidebar'
 import { INSTALLATIONS_ENABLED } from '@/lib/feature-flags'
 import { hasFinancialPermission } from '@/lib/financial-permissions'
+import { FIXTURE_MAP } from '@/lib/mock/client'
+import { USER_LOCATIONS } from '@/lib/mock/fixtures'
 
 export default async function DealerAccountLayout({ children }: { children: React.ReactNode }) {
   // Already validated by the outer /dealer layout; getCurrentUser is
@@ -14,6 +16,11 @@ export default async function DealerAccountLayout({ children }: { children: Reac
 
   const role = user.profile.role
   const iconProps = { size: 20, strokeWidth: 2 }
+
+  // Sales manager/director have no dealer company; redirect to their admin section
+  if (!user.profile.company_id && (role === 'sales_manager' || role === 'sales_director')) {
+    redirect('/admin/double-warranty')
+  }
 
   let isAreDealer = false
   let creditEligible = false
@@ -44,6 +51,25 @@ export default async function DealerAccountLayout({ children }: { children: Reac
       ? { href: '/dealer/financial/invoices', label: 'Credit & Invoices', description: 'Invoices for your location', icon: <Receipt {...iconProps} /> }
       : null
 
+  // Double Warranty nav: realtruck_admin always sees it; dealer roles only if they
+  // have at least one double_warranty_enabled location.
+  let showDoubleWarranty = false
+  if (role === 'realtruck_admin') {
+    showDoubleWarranty = true
+  } else if (user.profile.company_id) {
+    const allCompanyLocs = (FIXTURE_MAP['locations'] ?? []).filter(
+      (l: any) => l.company_id === user.profile.company_id && l.double_warranty_enabled === true,
+    )
+    if (role === 'location_admin') {
+      const allowedIds = new Set(
+        USER_LOCATIONS.filter((ul: any) => ul.user_id === user.authId).map((ul: any) => ul.location_id),
+      )
+      showDoubleWarranty = allCompanyLocs.some((l: any) => allowedIds.has(l.id))
+    } else {
+      showDoubleWarranty = allCompanyLocs.length > 0
+    }
+  }
+
   const items: PortalNavItem[] = [
     { href: '/dealer', label: 'Dashboard', description: 'Overview & insights', icon: <Home {...iconProps} />, exact: true },
     // All dealers receive customer quotes (ARE, LEER, Century, Snugtop).
@@ -70,7 +96,9 @@ export default async function DealerAccountLayout({ children }: { children: Reac
             : []),
         ]
       : []),
-    { href: '/dealer/warranties', label: 'Double Warranty', description: 'Register & track double warranties', icon: <ShieldCheck {...iconProps} /> },
+    ...(showDoubleWarranty
+      ? [{ href: '/dealer/warranties', label: 'Double Warranty', description: 'Register & track double warranties', icon: <ShieldCheck {...iconProps} /> }]
+      : []),
     { href: '/dealer/resources', label: 'Resources & Tools', description: 'Marketing materials', icon: <Layers {...iconProps} /> },
     // company/location/user self-service — dealer_admin gets all three,
     // location_admin gets locations+users (scoped to their assignment),

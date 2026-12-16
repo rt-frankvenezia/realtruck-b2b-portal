@@ -4099,6 +4099,8 @@ export type Database = {
         | "location_admin"
         | "staff"
         | "customer"
+        | "sales_manager"
+        | "sales_director"
       user_status: "invited" | "active" | "disabled"
     }
     CompositeTypes: {
@@ -4417,6 +4419,8 @@ export const Constants = {
         "location_admin",
         "staff",
         "customer",
+        "sales_manager",
+        "sales_director",
       ],
       user_status: ["invited", "active", "disabled"],
     },

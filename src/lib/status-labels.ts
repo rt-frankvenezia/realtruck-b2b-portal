@@ -165,6 +165,12 @@ export const ROLE_PERMISSIONS: Record<Database['public']['Enums']['user_role'], 
     { title: 'Installation Management', description: 'Track and verify installations at your assigned location.' },
   ],
   customer: [{ title: 'Order Tracking', description: 'View your own orders and confirm installation completion.' }],
+  sales_manager: [
+    { title: 'Dealer Management', description: 'Manage assigned dealers: locations, users, and Double Warranty.' },
+  ],
+  sales_director: [
+    { title: 'Dealer Management', description: 'Manage assigned dealers: locations, users, and Double Warranty.' },
+  ],
 }
 
 export const USER_ROLE_LABEL: Record<Database['public']['Enums']['user_role'], string> = {
@@ -173,6 +179,8 @@ export const USER_ROLE_LABEL: Record<Database['public']['Enums']['user_role'], s
   location_admin: 'Location Admin',
   staff: 'Staff',
   customer: 'Customer',
+  sales_manager: 'Sales Manager',
+  sales_director: 'Sales Director',
 }
 
 export const USER_STATUS_LABEL: Record<Database['public']['Enums']['user_status'], string> = {

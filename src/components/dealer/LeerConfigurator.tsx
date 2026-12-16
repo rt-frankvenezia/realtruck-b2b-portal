@@ -52,17 +52,22 @@ function buildLineItems(
   kitModel: any,
   quoteId: string,
   discountRate: number,
+  // Displayed kit prices (the page's base MAP and dealer price).
+  fallbackBaseMap?: number,
+  fallbackBaseDealer?: number,
 ): any[] {
   const items: any[] = []
   const applyDiscount = (map: number) => Math.round(map * (1 - discountRate) * 100) / 100
 
   // Base item
-  const baseMap = est.total ?? 0
+  // Prefer the displayed base prices so the saved quote matches the configurator's running total;
+  // the engine's estimate only covers the parts it could price and can be partial or zero.
+  const baseMap = fallbackBaseMap ?? est.total ?? 0
   items.push({
     quote_id: quoteId,
     description: kitModel.title ?? kit.model?.title ?? '',
     sku: kitModel.sku ?? '',
-    price: applyDiscount(baseMap),
+    price: fallbackBaseDealer ?? applyDiscount(baseMap),
     msrp: baseMap,
     quantity: 1,
     is_required: true,
@@ -223,7 +228,7 @@ export function LeerConfigurator({
     setSaving(true)
     try {
       const snapshot = { kit: kitId, selections: (result as any).selections }
-      const lineItems = buildLineItems(kit, bom, result, est, kitModels[kitId], quoteId, discountRate ?? 0)
+      const lineItems = buildLineItems(kit, bom, result, est, kitModels[kitId], quoteId, discountRate ?? 0, baseMapPrice, baseDealerPrice)
       await actionUpdateQuoteConfiguration(quoteId, snapshot, lineItems)
       startTransition(() => {
         router.push(returnUrl ?? `/dealer/quotes/${quoteId}`)

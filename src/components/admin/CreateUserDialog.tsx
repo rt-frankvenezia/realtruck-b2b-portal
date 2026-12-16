@@ -32,6 +32,8 @@ const ASSIGNABLE_ROLES_BY_CREATOR: Record<UserRole, UserRole[]> = {
   location_admin: ['location_admin', 'staff'],
   staff: [],
   customer: [],
+  sales_manager: [],
+  sales_director: [],
 }
 
 export function CreateUserDialog({

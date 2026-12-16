@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { CheckCircle2, Download, Search, ChevronUp, ChevronDown } from 'lucide-react'
+import { CheckCircle2, Download, Search, ChevronUp, ChevronDown, ExternalLink } from 'lucide-react'
 import { actionSubmitDoubleWarrantyRegistration } from '@/lib/actions/warranty'
-import { WARRANTY_BRANDS, WARRANTY_BRAND_OPTIONS, VEHICLE_MAKES_MODELS, VEHICLE_MAKE_OPTIONS, VEHICLE_YEARS } from '@/lib/warranty-config'
+import { WARRANTY_BRANDS, WARRANTY_BRAND_OPTIONS, VEHICLE_MAKES_MODELS, VEHICLE_MAKE_OPTIONS, VEHICLE_YEARS, US_STATES, CA_PROVINCES } from '@/lib/warranty-config'
 
 type LocationRow = {
   id: string
@@ -48,15 +48,17 @@ function formatDate(iso: string) {
 }
 
 const INPUT = 'w-full rounded border border-[#d5d5d5] bg-white px-3 py-2 text-sm focus:border-[#555] focus:outline-none disabled:bg-[#f5f5f5] disabled:text-muted-foreground'
+const INPUT_ERROR = 'w-full rounded border border-destructive bg-white px-3 py-2 text-sm focus:border-destructive focus:outline-none'
 const LABEL = 'block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1'
 const REQUIRED = ' after:content-["*"] after:ml-0.5 after:text-destructive'
 
-function Field({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: React.ReactNode }) {
+function Field({ label, required, hint, error, children }: { label: string; required?: boolean; hint?: string; error?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <label className={LABEL + (required ? REQUIRED : '')}>{label}</label>
       {hint && <p className="text-[11px] text-muted-foreground -mt-0.5 mb-0.5">{hint}</p>}
       {children}
+      {error && <p className="text-[11px] text-destructive">{error}</p>}
     </div>
   )
 }
@@ -74,18 +76,52 @@ function SectionCard({ title, children }: { title: string; children: React.React
   )
 }
 
+function validateForm(form: typeof EMPTY_FORM): Record<string, string> {
+  const errors: Record<string, string> = {}
+
+  if (form.customerPhone && !/^\+?[\d\s\-().]{7,20}$/.test(form.customerPhone)) {
+    errors.customerPhone = 'Enter a valid phone number.'
+  }
+
+  if (form.customerPostalCode) {
+    if (form.customerCountry === 'United States' && !/^\d{5}(-\d{4})?$/.test(form.customerPostalCode)) {
+      errors.customerPostalCode = 'Enter a valid US ZIP code (e.g. 80202 or 80202-1234).'
+    } else if (form.customerCountry === 'Canada' && !/^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/.test(form.customerPostalCode)) {
+      errors.customerPostalCode = 'Enter a valid Canadian postal code (e.g. K1A 0B1).'
+    }
+  }
+
+  if (form.datePurchased) {
+    const purchased = new Date(form.datePurchased)
+    const today = new Date()
+    today.setHours(23, 59, 59, 999)
+    if (purchased > today) {
+      errors.datePurchased = 'Purchase date cannot be in the future.'
+    }
+  }
+
+  if (form.pricePaid && parseFloat(form.pricePaid) <= 0) {
+    errors.pricePaid = 'Price paid must be greater than zero.'
+  }
+
+  return errors
+}
+
 export default function DoubleWarrantyClient({
   locations,
   registrations,
   companyId,
+  userId,
 }: {
   locations: LocationRow[]
   registrations: WarrantyRegistration[]
   companyId: string
+  userId?: string
 }) {
   const [selectedLocationId, setSelectedLocationId] = useState(locations[0]?.id ?? '')
   const [activeTab, setActiveTab] = useState<'register' | 'history'>('register')
   const [form, setForm] = useState(EMPTY_FORM)
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [formStatus, setFormStatus] = useState<'idle' | 'submitting' | 'success'>('idle')
   const [lastSubmissionNumber, setLastSubmissionNumber] = useState<number | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -131,15 +167,23 @@ export default function DoubleWarrantyClient({
       if (key === 'productBrand') next.productLine = ''
       if (key === 'vehicleYear') { next.vehicleMake = ''; next.vehicleModel = '' }
       if (key === 'vehicleMake') next.vehicleModel = ''
+      if (key === 'customerCountry') { next.customerState = '' }
       return next
     })
+    if (formErrors[key]) setFormErrors((e) => { const n = { ...e }; delete n[key]; return n })
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    const errors = validateForm(form)
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors)
+      return
+    }
+    setFormErrors({})
     setFormStatus('submitting')
     startTransition(async () => {
-      const result = await actionSubmitDoubleWarrantyRegistration(selectedLocationId, companyId, form)
+      const result = await actionSubmitDoubleWarrantyRegistration(selectedLocationId, companyId, form, userId)
       if (result.ok) {
         setLastSubmissionNumber(result.submissionNumber ?? null)
         setFormStatus('success')
@@ -152,10 +196,13 @@ export default function DoubleWarrantyClient({
 
   function handleRegisterAnother() {
     setForm(EMPTY_FORM)
+    setFormErrors({})
     setFormStatus('idle')
   }
 
   const PANEL = 'overflow-hidden rounded border border-[#d5d5d5] bg-white'
+  const isCanada = form.customerCountry === 'Canada'
+  const stateOptions = isCanada ? CA_PROVINCES : US_STATES
 
   return (
     <div className="flex flex-col gap-6">
@@ -203,6 +250,16 @@ export default function DoubleWarrantyClient({
           </div>
         </div>
       )}
+
+      {/* Program resources */}
+      <div className="flex items-center gap-5 text-sm">
+        <a href="#" className="flex items-center gap-1 text-primary hover:underline">
+          Value Proposition <ExternalLink size={12} />
+        </a>
+        <a href="#" className="flex items-center gap-1 text-primary hover:underline">
+          Double Warranty Chart <ExternalLink size={12} /> <span className="text-muted-foreground text-xs">(PDF)</span>
+        </a>
+      </div>
 
       {/* Tabs */}
       <div className="border-b border-[#d5d5d5]">
@@ -257,8 +314,15 @@ export default function DoubleWarrantyClient({
                   <input type="email" required className={INPUT} value={form.customerEmail} onChange={(e) => setField('customerEmail', e.target.value)} />
                 </Field>
               </div>
-              <Field label="Phone" required>
-                <input type="tel" required className={INPUT} value={form.customerPhone} onChange={(e) => setField('customerPhone', e.target.value)} />
+              <Field label="Phone" required error={formErrors.customerPhone}>
+                <input type="tel" required className={formErrors.customerPhone ? INPUT_ERROR : INPUT} value={form.customerPhone} onChange={(e) => setField('customerPhone', e.target.value)} />
+              </Field>
+              <Field label="Country" required>
+                <select required className={INPUT} value={form.customerCountry} onChange={(e) => setField('customerCountry', e.target.value)}>
+                  <option value="United States">United States</option>
+                  <option value="Canada">Canada</option>
+                  <option value="Mexico">Mexico</option>
+                </select>
               </Field>
               <div className="sm:col-span-2">
                 <Field label="Address Line 1" required>
@@ -273,18 +337,14 @@ export default function DoubleWarrantyClient({
               <Field label="City" required>
                 <input type="text" required className={INPUT} value={form.customerCity} onChange={(e) => setField('customerCity', e.target.value)} />
               </Field>
-              <Field label="State / Province" required>
-                <input type="text" required className={INPUT} value={form.customerState} onChange={(e) => setField('customerState', e.target.value)} />
-              </Field>
-              <Field label="ZIP / Postal Code" required>
-                <input type="text" required className={INPUT} value={form.customerPostalCode} onChange={(e) => setField('customerPostalCode', e.target.value)} />
-              </Field>
-              <Field label="Country" required>
-                <select required className={INPUT} value={form.customerCountry} onChange={(e) => setField('customerCountry', e.target.value)}>
-                  <option value="United States">United States</option>
-                  <option value="Canada">Canada</option>
-                  <option value="Mexico">Mexico</option>
+              <Field label={isCanada ? 'Province' : 'State'} required>
+                <select required className={INPUT} value={form.customerState} onChange={(e) => setField('customerState', e.target.value)}>
+                  <option value="">—</option>
+                  {stateOptions.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
+              </Field>
+              <Field label="ZIP / Postal Code" required error={formErrors.customerPostalCode}>
+                <input type="text" required className={formErrors.customerPostalCode ? INPUT_ERROR : INPUT} value={form.customerPostalCode} onChange={(e) => setField('customerPostalCode', e.target.value)} />
               </Field>
             </SectionCard>
 
@@ -301,11 +361,11 @@ export default function DoubleWarrantyClient({
                   {(WARRANTY_BRANDS[form.productBrand] ?? []).map((l) => <option key={l} value={l}>{l}</option>)}
                 </select>
               </Field>
-              <Field label="Date Purchased" required>
-                <input type="date" required className={INPUT} value={form.datePurchased} onChange={(e) => setField('datePurchased', e.target.value)} />
+              <Field label="Date Purchased" required error={formErrors.datePurchased}>
+                <input type="date" required className={formErrors.datePurchased ? INPUT_ERROR : INPUT} value={form.datePurchased} onChange={(e) => setField('datePurchased', e.target.value)} />
               </Field>
-              <Field label="Price Paid" required>
-                <input type="number" required min="0" step="0.01" className={INPUT} placeholder="0.00" value={form.pricePaid} onChange={(e) => setField('pricePaid', e.target.value)} />
+              <Field label="Price Paid" required error={formErrors.pricePaid}>
+                <input type="number" required min="0.01" step="0.01" className={formErrors.pricePaid ? INPUT_ERROR : INPUT} placeholder="0.00" value={form.pricePaid} onChange={(e) => setField('pricePaid', e.target.value)} />
               </Field>
               <div className="sm:col-span-2">
                 <Field label="LOT Code / Serial #" hint="Found on the product, box label, or receipt. Contact customer service if you need assistance.">
