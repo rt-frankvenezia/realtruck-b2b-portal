@@ -47,10 +47,32 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-const INPUT = 'w-full rounded border border-[#d5d5d5] bg-white px-3 py-2 text-sm focus:border-[#555] focus:outline-none'
-const SELECT = 'w-full rounded border border-[#d5d5d5] bg-white px-3 py-2 text-sm focus:border-[#555] focus:outline-none'
-const LABEL = 'block text-xs font-medium text-[#555] mb-1'
-const REQUIRED = ' after:content-["*"] after:ml-0.5 after:text-red-500'
+const INPUT = 'w-full rounded border border-[#d5d5d5] bg-white px-3 py-2 text-sm focus:border-[#555] focus:outline-none disabled:bg-[#f5f5f5] disabled:text-muted-foreground'
+const LABEL = 'block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1'
+const REQUIRED = ' after:content-["*"] after:ml-0.5 after:text-destructive'
+
+function Field({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className={LABEL + (required ? REQUIRED : '')}>{label}</label>
+      {hint && <p className="text-[11px] text-muted-foreground -mt-0.5 mb-0.5">{hint}</p>}
+      {children}
+    </div>
+  )
+}
+
+function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-[#d5d5d5] bg-white">
+      <div className="border-b bg-[#1E1E1E] px-5 py-3">
+        <h2 className="font-semibold text-white">{title}</h2>
+      </div>
+      <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+        {children}
+      </div>
+    </div>
+  )
+}
 
 export default function DoubleWarrantyClient({
   locations,
@@ -217,128 +239,104 @@ export default function DoubleWarrantyClient({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className={`${PANEL} divide-y divide-[#f0f0f0]`}>
-            {/* Consumer Information */}
-            <div className="p-6">
-              <h2 className="text-base font-semibold mb-4">Consumer Information</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label className={LABEL + REQUIRED}>Email Address</label>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <SectionCard title="Consumer Information">
+              <Field label="First Name" required>
+                <input type="text" required className={INPUT} value={form.customerFirstName} onChange={(e) => setField('customerFirstName', e.target.value)} />
+              </Field>
+              <Field label="Last Name" required>
+                <input type="text" required className={INPUT} value={form.customerLastName} onChange={(e) => setField('customerLastName', e.target.value)} />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Email Address" required>
                   <input type="email" required className={INPUT} value={form.customerEmail} onChange={(e) => setField('customerEmail', e.target.value)} />
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>First Name</label>
-                  <input type="text" required className={INPUT} value={form.customerFirstName} onChange={(e) => setField('customerFirstName', e.target.value)} />
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>Last Name</label>
-                  <input type="text" required className={INPUT} value={form.customerLastName} onChange={(e) => setField('customerLastName', e.target.value)} />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className={LABEL + REQUIRED}>Address Line 1</label>
+                </Field>
+              </div>
+              <Field label="Phone" required>
+                <input type="tel" required className={INPUT} value={form.customerPhone} onChange={(e) => setField('customerPhone', e.target.value)} />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Address Line 1" required>
                   <input type="text" required className={INPUT} value={form.customerAddress} onChange={(e) => setField('customerAddress', e.target.value)} />
-                </div>
-                <div>
-                  <label className={LABEL}>Address Line 2</label>
+                </Field>
+              </div>
+              <div className="sm:col-span-2">
+                <Field label="Address Line 2">
                   <input type="text" className={INPUT} value={form.customerAddress2} onChange={(e) => setField('customerAddress2', e.target.value)} />
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>ZIP / Postal Code</label>
-                  <input type="text" required className={INPUT} value={form.customerPostalCode} onChange={(e) => setField('customerPostalCode', e.target.value)} />
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>City</label>
-                  <input type="text" required className={INPUT} value={form.customerCity} onChange={(e) => setField('customerCity', e.target.value)} />
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>State / Province</label>
-                  <input type="text" required className={INPUT} value={form.customerState} onChange={(e) => setField('customerState', e.target.value)} />
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>Country</label>
-                  <select required className={SELECT} value={form.customerCountry} onChange={(e) => setField('customerCountry', e.target.value)}>
-                    <option value="United States">United States</option>
-                    <option value="Canada">Canada</option>
-                    <option value="Mexico">Mexico</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>Phone</label>
-                  <input type="tel" required className={INPUT} value={form.customerPhone} onChange={(e) => setField('customerPhone', e.target.value)} />
-                </div>
+                </Field>
               </div>
-            </div>
+              <Field label="City" required>
+                <input type="text" required className={INPUT} value={form.customerCity} onChange={(e) => setField('customerCity', e.target.value)} />
+              </Field>
+              <Field label="State / Province" required>
+                <input type="text" required className={INPUT} value={form.customerState} onChange={(e) => setField('customerState', e.target.value)} />
+              </Field>
+              <Field label="ZIP / Postal Code" required>
+                <input type="text" required className={INPUT} value={form.customerPostalCode} onChange={(e) => setField('customerPostalCode', e.target.value)} />
+              </Field>
+              <Field label="Country" required>
+                <select required className={INPUT} value={form.customerCountry} onChange={(e) => setField('customerCountry', e.target.value)}>
+                  <option value="United States">United States</option>
+                  <option value="Canada">Canada</option>
+                  <option value="Mexico">Mexico</option>
+                </select>
+              </Field>
+            </SectionCard>
 
-            {/* Product Purchased */}
-            <div className="p-6">
-              <h2 className="text-base font-semibold mb-4">Product Purchased</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <div>
-                  <label className={LABEL + REQUIRED}>Product Brand</label>
-                  <select required className={SELECT} value={form.productBrand} onChange={(e) => setField('productBrand', e.target.value)}>
-                    <option value="">—</option>
-                    {WARRANTY_BRAND_OPTIONS.map((b) => <option key={b} value={b}>{b}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>Product Line</label>
-                  <select required disabled={!form.productBrand} className={SELECT} value={form.productLine} onChange={(e) => setField('productLine', e.target.value)}>
-                    <option value="">{form.productBrand ? 'Select Line' : 'Select Brand First'}</option>
-                    {(WARRANTY_BRANDS[form.productBrand] ?? []).map((l) => <option key={l} value={l}>{l}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className={LABEL}>LOT Code / Serial #</label>
-                  <p className="text-[10px] text-muted-foreground mb-1">Found on product, box label, or receipt.</p>
+            <SectionCard title="Product Purchased">
+              <Field label="Product Brand" required>
+                <select required className={INPUT} value={form.productBrand} onChange={(e) => setField('productBrand', e.target.value)}>
+                  <option value="">—</option>
+                  {WARRANTY_BRAND_OPTIONS.map((b) => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </Field>
+              <Field label="Product Line" required>
+                <select required disabled={!form.productBrand} className={INPUT} value={form.productLine} onChange={(e) => setField('productLine', e.target.value)}>
+                  <option value="">{form.productBrand ? 'Select line' : 'Select brand first'}</option>
+                  {(WARRANTY_BRANDS[form.productBrand] ?? []).map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
+              </Field>
+              <Field label="Date Purchased" required>
+                <input type="date" required className={INPUT} value={form.datePurchased} onChange={(e) => setField('datePurchased', e.target.value)} />
+              </Field>
+              <Field label="Price Paid" required>
+                <input type="number" required min="0" step="0.01" className={INPUT} placeholder="0.00" value={form.pricePaid} onChange={(e) => setField('pricePaid', e.target.value)} />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="LOT Code / Serial #" hint="Found on the product, box label, or receipt. Contact customer service if you need assistance.">
                   <input type="text" className={INPUT} value={form.lotCode} onChange={(e) => setField('lotCode', e.target.value)} />
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>Date Purchased</label>
-                  <input type="date" required className={INPUT} value={form.datePurchased} onChange={(e) => setField('datePurchased', e.target.value)} />
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>Price Paid</label>
-                  <input type="number" required min="0" step="0.01" className={INPUT} placeholder="0.00" value={form.pricePaid} onChange={(e) => setField('pricePaid', e.target.value)} />
-                </div>
+                </Field>
               </div>
-            </div>
+            </SectionCard>
 
-            {/* Vehicle Information */}
-            <div className="p-6">
-              <h2 className="text-base font-semibold mb-4">Vehicle Information</h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label className={LABEL + REQUIRED}>Year</label>
-                  <select required className={SELECT} value={form.vehicleYear} onChange={(e) => setField('vehicleYear', e.target.value)}>
-                    <option value="">—</option>
-                    {VEHICLE_YEARS.map((y) => <option key={y} value={String(y)}>{y}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>Make</label>
-                  <select required disabled={!form.vehicleYear} className={SELECT} value={form.vehicleMake} onChange={(e) => setField('vehicleMake', e.target.value)}>
-                    <option value="">{form.vehicleYear ? '—' : 'Select Year First'}</option>
-                    {VEHICLE_MAKE_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className={LABEL + REQUIRED}>Model</label>
-                  <select required disabled={!form.vehicleMake} className={SELECT} value={form.vehicleModel} onChange={(e) => setField('vehicleModel', e.target.value)}>
-                    <option value="">{form.vehicleMake ? '—' : 'Select Make First'}</option>
-                    {(VEHICLE_MAKES_MODELS[form.vehicleMake] ?? []).map((m) => <option key={m} value={m}>{m}</option>)}
-                  </select>
-                </div>
-              </div>
-            </div>
+            <SectionCard title="Vehicle Information">
+              <Field label="Year" required>
+                <select required className={INPUT} value={form.vehicleYear} onChange={(e) => setField('vehicleYear', e.target.value)}>
+                  <option value="">—</option>
+                  {VEHICLE_YEARS.map((y) => <option key={y} value={String(y)}>{y}</option>)}
+                </select>
+              </Field>
+              <Field label="Make" required>
+                <select required disabled={!form.vehicleYear} className={INPUT} value={form.vehicleMake} onChange={(e) => setField('vehicleMake', e.target.value)}>
+                  <option value="">{form.vehicleYear ? '—' : 'Select year first'}</option>
+                  {VEHICLE_MAKE_OPTIONS.map((m) => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </Field>
+              <Field label="Model" required>
+                <select required disabled={!form.vehicleMake} className={INPUT} value={form.vehicleModel} onChange={(e) => setField('vehicleModel', e.target.value)}>
+                  <option value="">{form.vehicleMake ? '—' : 'Select make first'}</option>
+                  {(VEHICLE_MAKES_MODELS[form.vehicleMake] ?? []).map((m) => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </Field>
+            </SectionCard>
 
-            {/* Submit */}
-            <div className="p-6">
+            <div>
               <button
                 type="submit"
                 disabled={formStatus === 'submitting' || isPending}
                 className="rounded bg-[#FFC60B] px-6 py-2.5 text-sm font-semibold text-[#1E1E1E] hover:bg-[#e6b200] disabled:opacity-60"
               >
-                {formStatus === 'submitting' ? 'Submitting…' : 'Submit'}
+                {formStatus === 'submitting' ? 'Submitting…' : 'Submit Registration'}
               </button>
             </div>
           </form>
