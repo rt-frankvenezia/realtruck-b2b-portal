@@ -12,7 +12,7 @@ export default async function DoubleWarrantyPage() {
   }
 
   const allLocations = (FIXTURE_MAP['locations'] ?? []).filter(
-    (l: any) => l.company_id === companyId && l.status === 'active',
+    (l: any) => l.company_id === companyId,
   )
 
   const { USER_LOCATIONS } = await import('@/lib/mock/fixtures')
