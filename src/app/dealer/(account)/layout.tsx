@@ -70,7 +70,7 @@ export default async function DealerAccountLayout({ children }: { children: Reac
             : []),
         ]
       : []),
-    { href: '/dealer/warranties', label: 'Warranties', description: 'Product warranties', icon: <ShieldCheck {...iconProps} /> },
+    { href: '/dealer/warranties', label: 'Double Warranty', description: 'Register & track double warranties', icon: <ShieldCheck {...iconProps} /> },
     { href: '/dealer/resources', label: 'Resources & Tools', description: 'Marketing materials', icon: <Layers {...iconProps} /> },
     // company/location/user self-service — dealer_admin gets all three,
     // location_admin gets locations+users (scoped to their assignment),

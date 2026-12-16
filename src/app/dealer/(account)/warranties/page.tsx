@@ -1,54 +1,43 @@
-import { createClient } from '@/lib/supabase/server'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatDate } from '@/lib/status-labels'
+import { getCurrentUser } from '@/lib/auth'
+import { FIXTURE_MAP } from '@/lib/mock/client'
+import DoubleWarrantyClient from '@/components/dealer/DoubleWarrantyClient'
 
-const PANEL = 'overflow-hidden rounded border border-[#d5d5d5] bg-white'
+export default async function DoubleWarrantyPage() {
+  const user = await getCurrentUser()
+  if (!user) return null
 
-export default async function DealerWarrantiesPage() {
-  const supabase = await createClient()
-  const { data: warranties } = await supabase
-    .from('warranty_registrations')
-    .select('*')
-    .order('registration_date', { ascending: false })
+  const companyId = user.profile.company_id
+  if (!companyId) {
+    return <div className="p-6 text-sm text-muted-foreground">Double Warranty is available to dealer accounts.</div>
+  }
+
+  const allLocations = (FIXTURE_MAP['locations'] ?? []).filter(
+    (l: any) => l.company_id === companyId && l.status === 'active',
+  )
+
+  const { USER_LOCATIONS } = await import('@/lib/mock/fixtures')
+  let userLocations = allLocations
+  if (user.profile.role === 'location_admin') {
+    const allowedIds = new Set(
+      USER_LOCATIONS.filter((ul: any) => ul.user_id === user.authId).map((ul: any) => ul.location_id),
+    )
+    userLocations = allLocations.filter((l: any) => allowedIds.has(l.id))
+  }
+
+  if (userLocations.length === 0) {
+    return <div className="p-6 text-sm text-muted-foreground">No active locations found for your account.</div>
+  }
+
+  const locationIds = new Set(userLocations.map((l: any) => l.id))
+  const registrations = (FIXTURE_MAP['warranty_registrations'] ?? [])
+    .filter((r: any) => locationIds.has(r.location_id))
+    .sort((a: any, b: any) => new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime())
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Warranty Registrations</h1>
-        <p className="text-muted-foreground">Customers register warranties separately from the installation record.</p>
-      </div>
-
-      <div className={PANEL}>
-        <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Customer</TableHead>
-                <TableHead>Vehicle</TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead>Registered</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(warranties ?? []).map((warranty) => (
-                <TableRow key={warranty.id}>
-                  <TableCell className="font-medium">{warranty.customer_name}</TableCell>
-                  <TableCell>
-                    {[warranty.vehicle_year, warranty.vehicle_make, warranty.vehicle_model].filter(Boolean).join(' ') || '—'}
-                  </TableCell>
-                  <TableCell>{warranty.product_name ?? '—'}</TableCell>
-                  <TableCell>{formatDate(warranty.registration_date)}</TableCell>
-                </TableRow>
-              ))}
-              {(warranties ?? []).length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
-                    No warranty registrations yet.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-      </div>
-    </div>
+    <DoubleWarrantyClient
+      locations={userLocations}
+      registrations={registrations}
+      companyId={companyId}
+    />
   )
 }
