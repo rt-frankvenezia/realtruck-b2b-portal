@@ -192,10 +192,15 @@ export default function DoubleWarrantyClient({
           </div>
         </div>
       ) : (
-        <div className={`${PANEL} p-4`}>
-          <p className="text-xs font-medium text-[#555] uppercase tracking-wide mb-2">Location</p>
-          <p className="font-semibold">{selectedLocation?.name}</p>
-          <p className="text-xs text-muted-foreground">{selectedLocation?.address}, {selectedLocation?.city}, {selectedLocation?.state}</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="rounded border border-[#FFC60B] bg-[#FFC60B]/5 p-4">
+            <p className="font-semibold text-sm">{selectedLocation?.name}</p>
+            <p className="text-xs text-muted-foreground mt-1">{selectedLocation?.address}</p>
+            <p className="text-xs text-muted-foreground">{selectedLocation?.city}, {selectedLocation?.state} {selectedLocation?.postal_code}</p>
+            <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1E1E1E]">
+              <CheckCircle2 size={12} className="text-[#FFC60B]" fill="currentColor" /> Selected
+            </span>
+          </div>
         </div>
       )}
 
