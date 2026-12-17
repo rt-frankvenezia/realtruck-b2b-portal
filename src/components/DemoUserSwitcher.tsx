@@ -5,6 +5,8 @@ import { DEMO_USERS, type DemoUser } from '@/lib/mock/session'
 
 const ROLE_LABELS: Record<string, string> = {
   realtruck_admin: 'RT Admin',
+  sales_manager: 'Sales Manager',
+  sales_director: 'Sales Director',
   dealer_admin: 'Dealer Admin',
   location_admin: 'Location Admin',
   staff: 'Staff',
@@ -35,7 +37,8 @@ export function DemoUserSwitcher() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId: user.id }),
     })
-    window.location.href = user.role === 'realtruck_admin' ? '/admin' : '/dealer'
+    const adminRoles = ['realtruck_admin', 'sales_manager', 'sales_director']
+    window.location.href = adminRoles.includes(user.role) ? '/admin/double-warranty' : '/dealer'
   }
 
   return (
