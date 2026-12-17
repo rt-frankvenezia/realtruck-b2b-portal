@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { getCurrentUser, getSalesAssignedCompanyIds } from '@/lib/auth'
 
 const PANEL = 'overflow-hidden rounded border border-[#d5d5d5] bg-white'
 import { QUOTE_STATUS_LABEL, QUOTE_STATUS_VARIANT } from '@/lib/status-labels'
@@ -23,8 +24,13 @@ function quoteDisplayNum(id: string): string {
 }
 
 export default async function AdminQuotesPage() {
+  const user = await getCurrentUser()
+  const role = user?.profile.role
+  const isSalesRole = role === 'sales_manager' || role === 'sales_director'
+  const assignedCompanyIds = isSalesRole ? new Set(getSalesAssignedCompanyIds(user!.authId)) : null
+
   const supabase = await createClient()
-  const [{ data: quotes }, { data: locations }, { data: companies }] = await Promise.all([
+  const [{ data: allQuotes }, { data: locations }, { data: companies }] = await Promise.all([
     supabase
       .from('quotes')
       .select('id, customer_name, vehicle_year, vehicle_make, vehicle_model, status, created_at, location_id, company_id, brand')
@@ -38,7 +44,9 @@ export default async function AdminQuotesPage() {
   const locMap = new Map<string, LocRow>((locations ?? []).map((l: any) => [l.id as string, l as LocRow]))
   const compMap = new Map<string, CompRow>((companies ?? []).map((c: any) => [c.id as string, c as CompRow]))
 
-  const rows = quotes ?? []
+  const rows = assignedCompanyIds
+    ? (allQuotes ?? []).filter((q) => q.company_id && assignedCompanyIds.has(q.company_id))
+    : (allQuotes ?? [])
 
   return (
     <div className="flex flex-col gap-6">

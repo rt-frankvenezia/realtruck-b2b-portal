@@ -38,7 +38,7 @@ export function DemoUserSwitcher() {
       body: JSON.stringify({ userId: user.id }),
     })
     const adminRoles = ['realtruck_admin', 'sales_manager', 'sales_director']
-    window.location.href = adminRoles.includes(user.role) ? '/admin/double-warranty' : '/dealer'
+    window.location.href = adminRoles.includes(user.role) ? '/admin' : '/dealer'
   }
 
   return (

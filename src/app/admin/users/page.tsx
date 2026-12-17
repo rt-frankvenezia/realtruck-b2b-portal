@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CreateUserDialog } from '@/components/admin/CreateUserDialog'
 import { SortableHeader } from '@/components/admin/SortableHeader'
 import { USER_ROLE_LABEL, USER_STATUS_LABEL, USER_STATUS_VARIANT } from '@/lib/status-labels'
+import { getCurrentUser, getSalesAssignedCompanyIds } from '@/lib/auth'
 import type { Database } from '@/lib/database.types'
 
 const PANEL = 'overflow-hidden rounded border border-[#d5d5d5] bg-white'
@@ -47,13 +48,21 @@ export default async function AdminUsersPage({
   searchParams: Promise<{ q?: string; role?: string; status?: string; sort?: string; dir?: string }>
 }) {
   const { q, role, status, sort, dir } = await searchParams
+  const currentUser = await getCurrentUser()
+  const currentRole = currentUser?.profile.role
+  const isSalesRole = currentRole === 'sales_manager' || currentRole === 'sales_director'
+  const assignedCompanyIds = isSalesRole ? new Set(getSalesAssignedCompanyIds(currentUser!.authId)) : null
+
   const supabase = await createClient()
-  const [{ data: users }, { data: companies }, { data: locations }, { data: userLocations }] = await Promise.all([
+  const [{ data: allUsers }, { data: companies }, { data: locations }, { data: userLocations }] = await Promise.all([
     supabase.from('users').select('*, companies!users_company_id_fkey(name)').order('name'),
     supabase.from('companies').select('id, name').order('name'),
     supabase.from('locations').select('id, name, company_id').order('name'),
     supabase.from('user_locations').select('user_id, locations(name)'),
   ])
+  const users = assignedCompanyIds
+    ? (allUsers ?? []).filter((u) => u.company_id && assignedCompanyIds.has(u.company_id))
+    : (allUsers ?? [])
 
   const locationsByUser = new Map<string, string[]>()
   for (const row of userLocations ?? []) {

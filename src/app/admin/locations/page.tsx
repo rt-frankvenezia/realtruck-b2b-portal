@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { LocationStatusSelect } from '@/components/admin/LocationStatusSelect'
 import { LocationApprovalDialog } from '@/components/admin/LocationApprovalDialog'
+import { getCurrentUser, getSalesAssignedCompanyIds } from '@/lib/auth'
 import type { Database } from '@/lib/database.types'
 
 const PANEL = 'overflow-hidden rounded border border-[#d5d5d5] bg-white'
@@ -22,11 +23,19 @@ export default async function AdminLocationsPage({ searchParams }: { searchParam
   const { status: statusParam } = await searchParams
   const activeFilter = (STATUS_FILTERS.find((f) => f.value === statusParam)?.value ?? 'all') as LocationStatus | 'all'
 
+  const user = await getCurrentUser()
+  const role = user?.profile.role
+  const isSalesRole = role === 'sales_manager' || role === 'sales_director'
+  const assignedCompanyIds = isSalesRole ? new Set(getSalesAssignedCompanyIds(user!.authId)) : null
+
   const supabase = await createClient()
-  const { data: allLocations } = await supabase.from('locations').select('*, companies(id, name, status)').order('name')
+  const { data: fetchedLocations } = await supabase.from('locations').select('*, companies(id, name, status)').order('name')
+  const allLocations = assignedCompanyIds
+    ? (fetchedLocations ?? []).filter((l) => l.companies && assignedCompanyIds.has((l.companies as any).id))
+    : (fetchedLocations ?? [])
 
   // Pending-approval locations always sort first regardless of filter, matching the prototype's LocationList.
-  const sorted = [...(allLocations ?? [])].sort((a, b) => {
+  const sorted = [...allLocations].sort((a, b) => {
     if (a.status === 'pending_approval' && b.status !== 'pending_approval') return -1
     if (b.status === 'pending_approval' && a.status !== 'pending_approval') return 1
     return 0
@@ -34,9 +43,9 @@ export default async function AdminLocationsPage({ searchParams }: { searchParam
   const locations = activeFilter === 'all' ? sorted : sorted.filter((l) => l.status === activeFilter)
 
   const stats = {
-    total: allLocations?.length ?? 0,
-    pending: allLocations?.filter((l) => l.status === 'pending_approval').length ?? 0,
-    active: allLocations?.filter((l) => l.status === 'active').length ?? 0,
+    total: allLocations.length,
+    pending: allLocations.filter((l) => l.status === 'pending_approval').length,
+    active: allLocations.filter((l) => l.status === 'active').length,
   }
 
   return (

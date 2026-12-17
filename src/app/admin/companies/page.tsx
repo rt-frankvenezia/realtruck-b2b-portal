@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog'
 import { SortableHeader } from '@/components/admin/SortableHeader'
 import { COMPANY_STATUS_LABEL, COMPANY_STATUS_VARIANT } from '@/lib/status-labels'
+import { getCurrentUser, getSalesAssignedCompanyIds } from '@/lib/auth'
 import type { Database, Tables } from '@/lib/database.types'
 
 const PANEL = 'overflow-hidden rounded border border-[#d5d5d5] bg-white'
@@ -27,12 +28,18 @@ export default async function AdminCompaniesPage({
   searchParams: Promise<{ q?: string; status?: string; sort?: string; dir?: string }>
 }) {
   const { q, status, sort, dir } = await searchParams
+  const user = await getCurrentUser()
+  const role = user?.profile.role
+  const isSalesRole = role === 'sales_manager' || role === 'sales_director'
+  const assignedIds = isSalesRole ? new Set(getSalesAssignedCompanyIds(user!.authId)) : null
+
   const supabase = await createClient()
-  const [{ data: companies }, { data: locationCounts }, { data: userCounts }] = await Promise.all([
+  const [{ data: allCompanies }, { data: locationCounts }, { data: userCounts }] = await Promise.all([
     supabase.from('companies').select('*').order('name'),
     supabase.from('locations').select('company_id'),
     supabase.from('users').select('company_id'),
   ])
+  const companies = assignedIds ? (allCompanies ?? []).filter((c) => assignedIds.has(c.id)) : (allCompanies ?? [])
 
   const locationCountByCompany = new Map<string, number>()
   for (const l of locationCounts ?? []) {
@@ -44,7 +51,7 @@ export default async function AdminCompaniesPage({
   }
 
   const activeStatus = (STATUS_FILTERS.find((f) => f.value === status)?.value ?? 'all') as CompanyStatus | 'all'
-  let filtered = (companies ?? []).filter((c) => {
+  let filtered = companies.filter((c) => {
     if (activeStatus !== 'all' && c.status !== activeStatus) return false
     if (q && !`${c.name} ${c.code}`.toLowerCase().includes(q.toLowerCase())) return false
     return true
@@ -68,10 +75,10 @@ export default async function AdminCompaniesPage({
   }
 
   const stats = {
-    total: companies?.length ?? 0,
-    active: companies?.filter((c) => c.status === 'active').length ?? 0,
-    totalLocations: locationCounts?.length ?? 0,
-    totalUsers: userCounts?.filter((u) => u.company_id).length ?? 0,
+    total: companies.length,
+    active: companies.filter((c) => c.status === 'active').length,
+    totalLocations: (locationCounts ?? []).filter((l) => !assignedIds || assignedIds.has(l.company_id)).length,
+    totalUsers: (userCounts ?? []).filter((u) => u.company_id && (!assignedIds || assignedIds.has(u.company_id))).length,
   }
 
   return (

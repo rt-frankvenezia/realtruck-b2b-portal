@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { BarChart3, Building2, MapPin, UserCog, BookOpen, FileText, MessageSquareQuote, Tag, ShieldCheck } from 'lucide-react'
+import { BarChart3, Building2, MapPin, UserCog, BookOpen, FileText, MessageSquareQuote, Tag, ShieldCheck, FolderOpen } from 'lucide-react'
 import { getCurrentUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { SiteHeader } from '@/components/marketing/SiteHeader'
@@ -16,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const role = user.profile.role
   const isFullAdmin = role === 'realtruck_admin'
+  const isSalesRole = role === 'sales_manager' || role === 'sales_director'
 
   const supabase = await createClient()
   const pendingCompanies = isFullAdmin
@@ -39,7 +40,19 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { href: '/admin/catalogs', label: 'Catalogs', description: 'Product availability configurations', icon: <BookOpen {...iconProps} /> },
       { href: '/admin/audit-log', label: 'Audit Log', description: 'Administrative actions', icon: <FileText {...iconProps} /> },
     ] : []),
+    ...(isSalesRole ? [
+      { href: '/admin', label: 'Dashboard', description: 'Sales overview', icon: <BarChart3 {...iconProps} />, exact: true },
+      { href: '/admin/quotes', label: 'Quotes', description: 'Quotes for your dealers', icon: <MessageSquareQuote {...iconProps} /> },
+      { href: '/admin/companies', label: 'Companies', description: 'Your assigned dealers', icon: <Building2 {...iconProps} /> },
+      { href: '/admin/locations', label: 'Locations', description: 'Dealer locations', icon: <MapPin {...iconProps} /> },
+      { href: '/admin/users', label: 'Users', description: 'Dealer user accounts', icon: <UserCog {...iconProps} /> },
+      ...(role === 'sales_director' ? [
+        { href: '/admin/pricing-groups', label: 'Pricing Groups', description: 'Dealer discount and pricing rules', icon: <Tag {...iconProps} /> },
+        { href: '/admin/catalogs', label: 'Catalogs', description: 'Product availability configurations', icon: <BookOpen {...iconProps} /> },
+      ] : []),
+    ] : []),
     { href: '/admin/double-warranty', label: 'Double Warranty', description: 'Dealer warranty registrations', icon: <ShieldCheck {...iconProps} /> },
+    { href: '/admin/resources', label: 'Resources', description: 'Program materials and guides', icon: <FolderOpen {...iconProps} /> },
   ]
 
   return (

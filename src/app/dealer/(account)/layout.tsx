@@ -19,7 +19,7 @@ export default async function DealerAccountLayout({ children }: { children: Reac
 
   // Sales manager/director have no dealer company; redirect to their admin section
   if (!user.profile.company_id && (role === 'sales_manager' || role === 'sales_director')) {
-    redirect('/admin/double-warranty')
+    redirect('/admin')
   }
 
   let isAreDealer = false

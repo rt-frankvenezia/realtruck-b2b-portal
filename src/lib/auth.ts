@@ -2,6 +2,12 @@ import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { DEMO_USERS } from '@/lib/mock/session'
 import type { Tables } from '@/lib/database.types'
+import { FIXTURE_MAP } from '@/lib/mock/client'
+
+export function getSalesAssignedCompanyIds(userId: string): string[] {
+  const assignments = (FIXTURE_MAP['sales_manager_assignments'] ?? []) as Array<{ user_id: string; company_id: string }>
+  return assignments.filter((a) => a.user_id === userId).map((a) => a.company_id)
+}
 
 export type CurrentUser = {
   authId: string

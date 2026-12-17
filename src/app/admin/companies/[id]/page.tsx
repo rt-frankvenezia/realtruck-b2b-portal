@@ -1,6 +1,7 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getCurrentUser, getSalesAssignedCompanyIds } from '@/lib/auth'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
@@ -21,6 +22,12 @@ import { USER_ROLE_LABEL, USER_STATUS_LABEL, USER_STATUS_VARIANT, formatDate } f
 
 export default async function AdminCompanyDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  const user = await getCurrentUser()
+  const role = user?.profile.role
+  if (role === 'sales_manager' || role === 'sales_director') {
+    const assigned = getSalesAssignedCompanyIds(user!.authId)
+    if (!assigned.includes(id)) redirect('/admin/companies')
+  }
   const supabase = await createClient()
 
   const [{ data: company }, { data: locations }, { data: users }, { data: catalogs }, { data: pricingGroups }] = await Promise.all([
